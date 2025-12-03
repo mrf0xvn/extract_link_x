@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tweet Link Extractor</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #0f172a;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      color: #e5e7eb;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 40px 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 900px;
+      background: #020617;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+      border: 1px solid #1f2937;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .header h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: #f8fafc;
+      margin-bottom: 8px;
+    }
+
+    .header p {
+      font-size: 0.95rem;
+      color: #94a3b8;
+      line-height: 1.5;
+    }
+
+    .columns {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+
+    @media (min-width: 800px) {
+      .columns {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .column {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .label {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: #cbd5e1;
+      margin-bottom: 8px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 180px;
+      background: #020617;
+      border: 1px solid #4b5563;
+      border-radius: 8px;
+      padding: 12px;
+      font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+      font-size: 0.85rem;
+      color: #e5e7eb;
+      resize: vertical;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    textarea::placeholder {
+      color: #64748b;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: #6366f1;
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+    }
+
+    textarea[readonly] {
+      background: #0f172a;
+      cursor: default;
+    }
+
+    .button-container {
+      display: flex;
+      justify-content: center;
+      margin-top: 20px;
+    }
+
+    .extract-btn {
+      background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      padding: 12px 40px;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+
+    .extract-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
+    }
+
+    .extract-btn:active {
+      transform: translateY(0);
+    }
+
+    .status-badge {
+      display: inline-block;
+      background: #1e293b;
+      color: #a5b4fc;
+      font-size: 0.8rem;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 20px;
+      margin-top: 10px;
+    }
+
+    .tip {
+      text-align: center;
+      font-size: 0.8rem;
+      color: #64748b;
+      margin-top: 16px;
+    }
+
+    .output-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .output-header .label {
+      margin-bottom: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🐦 Tweet Link Extractor</h1>
+      <p>Paste your raw text with usernames and IDs, click Extract, and get only tweet links, one per line.</p>
+    </div>
+
+    <div class="columns">
+      <div class="column">
+        <label class="label" for="input">Input (raw list)</label>
+        <textarea id="input" placeholder="Paste your raw text here…"></textarea>
+      </div>
+
+      <div class="column">
+        <div class="output-header">
+          <label class="label" for="output">Output (tweet links)</label>
+          <span class="status-badge" id="status">0 links extracted</span>
+        </div>
+        <textarea id="output" readonly placeholder="Extracted tweet links will appear here…"></textarea>
+      </div>
+    </div>
+
+    <div class="button-container">
+      <button class="extract-btn" id="extractBtn">Extract</button>
+    </div>
+
+    <p class="tip">💡 Tip: Ctrl+A → Ctrl+C to copy all links from the output.</p>
+  </div>
+
+  <script>
+    function extractTweetLinks(text) {
+      // Regex to match x.com links with /status/
+      const regex = /https?:\/\/x\.com\/[^\s)]+/g;
+      const matches = text.match(regex) || [];
+
+      // Clean trailing characters and deduplicate
+      const seen = new Set();
+      const result = [];
+
+      for (const url of matches) {
+        // Remove trailing ), ., ,, ; characters
+        const clean = url.replace(/[).,;]+$/g, '');
+        
+        // Only add if not seen before
+        if (!seen.has(clean)) {
+          seen.add(clean);
+          result.push(clean);
+        }
+      }
+
+      return result;
+    }
+
+    // DOM elements
+    const inputEl = document.getElementById('input');
+    const outputEl = document.getElementById('output');
+    const statusEl = document.getElementById('status');
+    const extractBtn = document.getElementById('extractBtn');
+
+    // Extract button click handler
+    extractBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+
+      const rawText = inputEl.value;
+      const links = extractTweetLinks(rawText);
+
+      // Update output textarea
+      outputEl.value = links.join('\n');
+
+      // Update status badge
+      const count = links.length;
+      statusEl.textContent = count === 1 ? '1 link extracted' : `${count} links extracted`;
+    });
+  </script>
+</body>
+</html>
